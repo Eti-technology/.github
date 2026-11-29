@@ -1,0 +1,7 @@
+# ET-2113: every path has an owner, so every PR gets a review request; team auto-assignment turns it
+# into one member, who gets the HAL DM. Last matching rule wins: keep /.github/ last.
+* @Eti-technology/platform
+
+# ET-1503: CI/CD config (workflows, actions, CODEOWNERS itself) needs platform review.
+# A workflow change can grant itself tokens or approvals, so it must not ride on a normal 1-approval review.
+/.github/ @Eti-technology/platform
