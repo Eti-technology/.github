@@ -36,8 +36,10 @@ jobs:
       github.event.requested_reviewer
     runs-on: ubuntu-latest
     environment: slack-notify
+    permissions:
+      pull-requests: read  # re-read the requested reviewers before the DM
     steps:
-      - uses: Eti-technology/gh-actions/actions/slack-notify@f8acfd91820cebdabb6b5cdcff75a6028624214c # v3.1.0
+      - uses: Eti-technology/gh-actions/actions/slack-notify@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
@@ -47,6 +49,9 @@ jobs:
           # The queue message already lists an unmapped reviewer; no channel post.
           channel_fallback: false
           hal: true
+          # ET-2113: GitHub may swap this pick for the ticket's reviewer (pr-auto-merge); DM only
+          # whoever is still requested a minute later.
+          recheck_after_seconds: 60
 
   review-queue:
     if: github.event_name == 'pull_request_target'
@@ -59,10 +64,11 @@ jobs:
     permissions:
       pull-requests: read  # read the PR and its reviews
     steps:
-      - uses: Eti-technology/gh-actions/actions/pr-review-queue@f8acfd91820cebdabb6b5cdcff75a6028624214c # v3.1.0
+      - uses: Eti-technology/gh-actions/actions/pr-review-queue@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
+          slack_users_map: ${{ vars.SLACK_USERS_MAP }}
 
   slack-notify-review:
     if: >-
@@ -127,7 +133,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - if: steps.review.outputs.skip == 'false'
-        uses: Eti-technology/gh-actions/actions/slack-notify@f8acfd91820cebdabb6b5cdcff75a6028624214c # v3.1.0
+        uses: Eti-technology/gh-actions/actions/slack-notify@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
@@ -157,8 +163,9 @@ jobs:
     permissions:
       pull-requests: read  # read the PR and its reviews
     steps:
-      - uses: Eti-technology/gh-actions/actions/pr-review-queue@f8acfd91820cebdabb6b5cdcff75a6028624214c # v3.1.0
+      - uses: Eti-technology/gh-actions/actions/pr-review-queue@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
+          slack_users_map: ${{ vars.SLACK_USERS_MAP }}
           pr_number: ${{ needs.slack-notify-review.outputs.pr }}
