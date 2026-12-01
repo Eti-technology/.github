@@ -24,6 +24,12 @@ on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
     workflows: [pr-review-relay]
     types: [completed]
+  # ET-2113: the queue sweep. No PR event fires when a base branch moves under a PR (new
+  # conflicts), and GitHub runs no PR workflow at all while a PR conflicts, so its reviews go
+  # unseen. Both run from main; the slack-notify environment refuses any other branch.
+  schedule:
+    - cron: "7,37 6-17 * * 1-5"
+  workflow_dispatch:
 
 permissions: {}
 
@@ -39,7 +45,7 @@ jobs:
     permissions:
       pull-requests: read  # re-read the requested reviewers before the DM
     steps:
-      - uses: Eti-technology/gh-actions/actions/slack-notify@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
+      - uses: Eti-technology/gh-actions/actions/slack-notify@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
@@ -64,7 +70,7 @@ jobs:
     permissions:
       pull-requests: read  # read the PR and its reviews
     steps:
-      - uses: Eti-technology/gh-actions/actions/pr-review-queue@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
+      - uses: Eti-technology/gh-actions/actions/pr-review-queue@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
@@ -133,7 +139,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - if: steps.review.outputs.skip == 'false'
-        uses: Eti-technology/gh-actions/actions/slack-notify@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
+        uses: Eti-technology/gh-actions/actions/slack-notify@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
@@ -163,9 +169,26 @@ jobs:
     permissions:
       pull-requests: read  # read the PR and its reviews
     steps:
-      - uses: Eti-technology/gh-actions/actions/pr-review-queue@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
+      - uses: Eti-technology/gh-actions/actions/pr-review-queue@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
         with:
           slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
           channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
           slack_users_map: ${{ vars.SLACK_USERS_MAP }}
           pr_number: ${{ needs.slack-notify-review.outputs.pr }}
+
+  review-queue-sweep:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: slack-notify
+    # One sweep at a time. It reads the live state, so overlapping a per-PR sync is harmless.
+    concurrency:
+      group: pr-review-queue-sweep
+    permissions:
+      pull-requests: read  # list open PRs, read each PR and its reviews
+    steps:
+      - uses: Eti-technology/gh-actions/actions/pr-review-queue@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
+        with:
+          slack_bot_token: ${{ secrets.SLACK_HAL_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_PR_CHANNEL_ID }}
+          slack_users_map: ${{ vars.SLACK_USERS_MAP }}
+          pr_number: all

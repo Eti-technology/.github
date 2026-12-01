@@ -12,6 +12,6 @@ permissions: {}
 
 jobs:
   auto-merge:
-    uses: Eti-technology/gh-actions/.github/workflows/reusable-pr-auto-merge.yml@7895a2cc617e380fdf5df56419600ab7599c3069 # v3.3.0
+    uses: Eti-technology/gh-actions/.github/workflows/reusable-pr-auto-merge.yml@2b674bcb58b10c299262cf20fc3e0d33a97d927c # v3.4.1
     # The App secrets live in the `auto-merge` environment; a called workflow sees them only if passed.
     secrets: inherit # zizmor: ignore[secrets-inherit]
